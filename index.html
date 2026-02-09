@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Trip Log — 여행 기록 & 영수증</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --card:#111827; --card2:#0f172a; --line:#1f2937;
+      --text:#e5e7eb; --muted:#9ca3af; --accent:#22c55e; --danger:#ef4444; --warn:#f59e0b;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      --pad: 16px;
+      --tabH: 70px;
+      --safeB: env(safe-area-inset-bottom, 0px);
+      --safeT: env(safe-area-inset-top, 0px);
+      font-synthesis: none;
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(1200px 800px at 40% 0%, rgba(34,197,94,.12), transparent 60%),
+                  radial-gradient(900px 700px at 100% 20%, rgba(59,130,246,.10), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      padding-top: calc(var(--safeT) + 8px);
+      padding-bottom: calc(var(--tabH) + var(--safeB));
+    }
+    .wrap{ max-width: 520px; margin:0 auto; padding: 0 var(--pad) 24px; }
+
+    header{
+      display:flex; gap:12px; align-items:flex-start; justify-content:space-between;
+      margin: 10px 0 14px;
+    }
+    .title{
+      display:flex; flex-direction:column; gap:6px;
+    }
+    .title h1{ font-size:18px; margin:0; letter-spacing:.2px; }
+    .title .sub{
+      font-size:12px; color:var(--muted);
+      display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:6px 10px; border-radius:999px;
+      background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08);
+      color: var(--text); font-size:12px;
+    }
+    .btn{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:14px;
+      font-size:13px;
+      display:inline-flex; align-items:center; gap:8px;
+      cursor:pointer;
+      transition: transform .08s ease, background .15s ease;
+      user-select:none;
+    }
+    .btn:active{ transform: scale(.98); }
+    .btn.primary{
+      background: linear-gradient(180deg, rgba(34,197,94,.95), rgba(34,197,94,.75));
+      border-color: rgba(34,197,94,.45);
+      color:#051b0d;
+      font-weight:700;
+    }
+    .btn.danger{
+      background: rgba(239,68,68,.12);
+      border-color: rgba(239,68,68,.35);
+      color:#fecaca;
+    }
+    .btn.small{ padding:8px 10px; border-radius:12px; font-size:12px; }
+
+    .cards{
+      display:grid; grid-template-columns: 1fr 1fr; gap:12px;
+      margin-bottom: 14px;
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(17,24,39,.92), rgba(15,23,42,.92));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      padding: 14px 14px 12px;
+      box-shadow: var(--shadow);
+    }
+    .card .k{ font-size:12px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .card .v{ margin-top:8px; font-size:22px; font-weight:800; letter-spacing:.2px; }
+    .card .hint{ margin-top:6px; font-size:11px; color:var(--muted); }
+
+    .sectionTitle{
+      display:flex; justify-content:space-between; align-items:center;
+      margin: 10px 0 8px;
+    }
+    .sectionTitle h2{ font-size:14px; margin:0; }
+    .list{
+      display:flex; flex-direction:column; gap:10px;
+    }
+    .item{
+      background: rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: 16px;
+      padding: 12px 12px;
+      display:flex; gap:12px; align-items:flex-start;
+    }
+    .item .left{
+      width:42px; height:42px; border-radius:14px;
+      display:grid; place-items:center;
+      background: rgba(34,197,94,.12);
+      border:1px solid rgba(34,197,94,.25);
+      flex:0 0 auto;
+      font-size:18px;
+    }
+    .item .main{ flex:1; min-width:0; }
+    .item .main .row1{
+      display:flex; justify-content:space-between; gap:10px; align-items:flex-start;
+    }
+    .item .name{ font-weight:800; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .item .amt{ font-weight:900; font-size:14px; white-space:nowrap; }
+    .item .meta{
+      margin-top:4px; font-size:12px; color:var(--muted);
+      display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+    }
+    .tag{
+      font-size:11px; padding:4px 8px; border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+      color:var(--text);
+    }
+    .badge{
+      font-size:11px; padding:4px 8px; border-radius:999px;
+      background: rgba(245,158,11,.14);
+      border:1px solid rgba(245,158,11,.35);
+      color:#fde68a;
+    }
+    .thumb{
+      width:44px; height:44px; border-radius:14px;
+      overflow:hidden; border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+      flex:0 0 auto;
+    }
+    .thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .item .actions{ display:flex; gap:6px; align-items:center; }
+
+    .empty{
+      padding: 22px 16px;
+      border:1px dashed rgba(255,255,255,.18);
+      border-radius: 18px;
+      color: var(--muted);
+      text-align:center;
+      background: rgba(255,255,255,.03);
+    }
+
+    /* Tabs */
+    .tabbar{
+      position: fixed; left:0; right:0; bottom:0;
+      height: calc(var(--tabH) + var(--safeB));
+      padding-bottom: var(--safeB);
+      background: rgba(8,10,14,.72);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(255,255,255,.08);
+      display:flex;
+      justify-content:center;
+      z-index: 20;
+    }
+    .tabbar .inner{
+      width:min(520px, 100%);
+      display:grid; grid-template-columns: repeat(4,1fr);
+      align-items:center;
+      padding: 10px 12px;
+      gap: 6px;
+    }
+    .tab{
+      border-radius: 16px;
+      padding: 10px 8px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap: 4px;
+      border:1px solid transparent;
+      color: var(--muted);
+      cursor:pointer;
+      user-select:none;
+    }
+    .tab .ico{ font-size:18px; line-height:1; }
+    .tab .lbl{ font-size:11px; }
+    .tab.active{
+      color: var(--text);
+      background: rgba(255,255,255,.06);
+      border-color: rgba(255,255,255,.10);
+    }
+
+    /* FAB */
+    .fab{
+      position: fixed;
+      right: calc(18px + env(safe-area-inset-right, 0px));
+      bottom: calc(var(--tabH) + 14px + var(--safeB));
+      width: 56px; height: 56px;
+      border-radius: 18px;
+      display:grid; place-items:center;
+      background: linear-gradient(180deg, rgba(34,197,94,.95), rgba(34,197,94,.70));
+      color:#051b0d;
+      border: 1px solid rgba(34,197,94,.45);
+      box-shadow: 0 18px 40px rgba(34,197,94,.12), var(--shadow);
+      cursor:pointer;
+      z-index: 19;
+      user-select:none;
+    }
+    .fab:active{ transform: scale(.98); }
+    .fab span{ font-size:26px; font-weight:900; margin-top:-2px; }
+
+    /* Bottom sheet */
+    .sheetBackdrop{
+      position: fixed; inset:0;
+      background: rgba(0,0,0,.55);
+      display:none;
+      z-index: 30;
+    }
+    .sheetBackdrop.show{ display:block; }
+    .sheet{
+      position: absolute; left:0; right:0; bottom:0;
+      padding: 10px var(--pad) calc(16px + var(--safeB));
+    }
+    .sheetInner{
+      max-width: 520px; margin: 0 auto;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(17,24,39,.96), rgba(15,23,42,.96));
+      border:1px solid rgba(255,255,255,.10);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .sheetHeader{
+      padding: 10px 14px 8px;
+      display:flex; align-items:center; justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .grab{
+      width: 46px; height: 5px; border-radius:999px;
+      background: rgba(255,255,255,.18);
+      margin: 8px auto 0;
+    }
+    .sheetHeader h3{ margin:0; font-size:14px; }
+    .sheetBody{ padding: 12px 14px 14px; display:flex; flex-direction:column; gap:12px; }
+    .grid2{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    label{ font-size:12px; color: var(--muted); display:block; margin-bottom:6px; }
+    input, select, textarea{
+      width:100%;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      color: var(--text);
+      font-size:14px;
+      outline:none;
+    }
+    textarea{ min-height: 72px; resize:none; }
+    .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+    .chip{
+      padding: 8px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      color: var(--text);
+      font-size:12px;
+      cursor:pointer;
+      user-select:none;
+    }
+    .chip.active{
+      border-color: rgba(34,197,94,.45);
+      background: rgba(34,197,94,.16);
+    }
+    .rowBtns{ display:flex; gap:10px; }
+    .rowBtns .btn{ flex:1; justify-content:center; }
+    .previewRow{ display:flex; gap:10px; align-items:center; }
+    .miniPreview{
+      width:54px; height:54px; border-radius:16px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+      overflow:hidden;
+      flex:0 0 auto;
+    }
+    .miniPreview img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .smallNote{ font-size:12px; color: var(--muted); line-height:1.35; }
+
+    /* Stats */
+    .bar{
+      height: 10px; border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.08);
+      overflow:hidden;
+    }
+    .bar > div{ height:100%; background: rgba(34,197,94,.85); width:0%; }
+    .statRow{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin:10px 0 6px; }
+    .statRow .l{ display:flex; gap:8px; align-items:center; min-width:0; }
+    .statRow .name{ font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .statRow .amt{ font-size:13px; font-weight:900; white-space:nowrap; }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(var(--tabH) + 18px + var(--safeB));
+      background: rgba(17,24,39,.95);
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow);
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      color: var(--text);
+      display:none;
+      z-index: 50;
+      max-width: min(520px, calc(100% - 28px));
+    }
+    .toast.show{ display:block; }
+    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Trip Log</h1>
+        <div class="sub">
+          <span class="pill" id="pillDate">📅</span>
+          <span class="pill" id="pillTrip">🧳 여행: <span id="tripNameText">내 여행</span></span>
+        </div>
+      </div>
+      <button class="btn small" id="btnTrip">여행명</button>
+    </header>
+
+    <!-- TODAY -->
+    <main id="view-today" class="view">
+      <div class="cards">
+        <div class="card">
+          <div class="k">오늘 총 지출 <span class="tag" id="currencyTag">KRW</span></div>
+          <div class="v" id="todayTotal">0원</div>
+          <div class="hint" id="todayHint">0건 기록</div>
+        </div>
+        <div class="card">
+          <div class="k">오늘 방문 <span class="tag">개수</span></div>
+          <div class="v" id="todayCount">0</div>
+          <div class="hint" id="todayLocHint">GPS 기록은 선택</div>
+        </div>
+      </div>
+
+      <div class="sectionTitle">
+        <h2>오늘 타임라인</h2>
+        <div style="display:flex; gap:8px;">
+          <button class="btn small danger" id="btnClearToday">오늘 기록 삭제</button>
+        </div>
+      </div>
+      <div id="todayList" class="list"></div>
+      <div id="todayEmpty" class="empty" style="display:none;">
+        아직 기록이 없어 😄<br/>
+        아래 <b>+</b> 버튼 눌러서 첫 방문을 남겨봐!
+      </div>
+    </main>
+
+    <!-- LOG -->
+    <main id="view-log" class="view" style="display:none;">
+      <div class="sectionTitle">
+        <h2>전체 기록</h2>
+        <div style="display:flex; gap:8px;">
+          <button class="btn small" id="btnExport">내보내기(JSON)</button>
+          <button class="btn small danger" id="btnClearAll">전체 삭제</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <label>검색 / 필터</label>
+        <input id="searchInput" placeholder="장소명, 메모로 검색…" />
+        <div style="height:10px"></div>
+        <div class="grid2">
+          <div>
+            <label>카테고리</label>
+            <select id="filterCat">
+              <option value="">전체</option>
+              <option>식당</option><option>카페</option><option>관광</option><option>교통</option><option>쇼핑</option><option>숙소</option><option>기타</option>
+            </select>
+          </div>
+          <div>
+            <label>날짜</label>
+            <input id="filterDate" type="date" />
+          </div>
+        </div>
+      </div>
+      <div id="logList" class="list"></div>
+      <div id="logEmpty" class="empty" style="display:none;">
+        아직 기록이 없어. 오늘 탭에서 먼저 추가해봐!
+      </div>
+    </main>
+
+    <!-- RECEIPTS -->
+    <main id="view-receipts" class="view" style="display:none;">
+      <div class="sectionTitle">
+        <h2>영수증</h2>
+        <button class="btn small" id="btnAddReceiptOnly">영수증 추가</button>
+      </div>
+      <div class="smallNote" style="margin-bottom:10px;">
+        영수증은 <b>기록에 붙여도 되고</b> 일단 모아놨다가 나중에 연결해도 돼.
+      </div>
+      <div id="receiptList" class="list"></div>
+      <div id="receiptEmpty" class="empty" style="display:none;">
+        영수증이 아직 없어 🧾<br/>“영수증 추가”로 촬영/업로드 해봐!
+      </div>
+    </main>
+
+    <!-- STATS -->
+    <main id="view-stats" class="view" style="display:none;">
+      <div class="sectionTitle">
+        <h2>통계</h2>
+        <button class="btn small" id="btnSetCurrency">통화</button>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <div class="k">전체 지출</div>
+          <div class="v" id="allTotal">0원</div>
+          <div class="hint" id="allHint">총 0건</div>
+        </div>
+        <div class="card">
+          <div class="k">가장 많이 쓴 카테고리</div>
+          <div class="v" id="topCat">-</div>
+          <div class="hint" id="topCatAmt">0원</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="k">카테고리별</div>
+        <div id="catBars"></div>
+      </div>
+
+      <div class="card" style="margin-top:12px;">
+        <div class="k">날짜별</div>
+        <div id="dayBars"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- FAB -->
+  <div class="fab" id="fab"><span>＋</span></div>
+
+  <!-- TABBAR -->
+  <nav class="tabbar">
+    <div class="inner">
+      <div class="tab active" data-tab="today"><div class="ico">🏠</div><div class="lbl">오늘</div></div>
+      <div class="tab" data-tab="log"><div class="ico">📒</div><div class="lbl">기록</div></div>
+      <div class="tab" data-tab="receipts"><div class="ico">🧾</div><div class="lbl">영수증</div></div>
+      <div class="tab" data-tab="stats"><div class="ico">📊</div><div class="lbl">통계</div></div>
+    </div>
+  </nav>
+
+  <!-- Bottom Sheet: Add Entry -->
+  <div class="sheetBackdrop" id="sheetBackdrop" aria-hidden="true">
+    <div class="sheet">
+      <div class="sheetInner">
+        <div class="grab"></div>
+        <div class="sheetHeader">
+          <h3>+ 오늘 기록 추가</h3>
+          <button class="btn small" id="btnCloseSheet">닫기</button>
+        </div>
+        <div class="sheetBody">
+          <div>
+            <label>장소/식당 이름</label>
+            <input id="inName" placeholder="예) 스시야마, 남산타워, 공항버스…" />
+          </div>
+
+          <div>
+            <label>카테고리</label>
+            <div class="chips" id="catChips"></div>
+          </div>
+
+          <div class="grid2">
+            <div>
+              <label>금액</label>
+              <input id="inAmount" type="number" inputmode="numeric" placeholder="0" />
+            </div>
+            <div>
+              <label>시간</label>
+              <input id="inTime" type="time" />
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div>
+              <label>결제수단</label>
+              <select id="inPay">
+                <option>카드</option>
+                <option>현금</option>
+                <option>교통카드</option>
+                <option>기타</option>
+              </select>
+            </div>
+            <div>
+              <label>날짜</label>
+              <input id="inDate" type="date" />
+            </div>
+          </div>
+
+          <div class="card" style="margin:0; box-shadow:none;">
+            <div class="k">위치 & 영수증</div>
+            <div style="height:10px"></div>
+            <div class="previewRow">
+              <button class="btn small" id="btnGPS">📍 현재 위치</button>
+              <button class="btn small" id="btnReceipt">🧾 영수증 첨부</button>
+              <div class="miniPreview" id="receiptPreview" style="display:none;">
+                <img id="receiptPreviewImg" alt="receipt" />
+              </div>
+            </div>
+            <div class="smallNote" id="gpsNote" style="margin-top:8px;">GPS는 선택이야. 필요할 때만 눌러줘!</div>
+          </div>
+
+          <div>
+            <label>메모(선택)</label>
+            <textarea id="inMemo" placeholder="짧게 남겨두면 나중에 개꿀!"></textarea>
+          </div>
+
+          <div class="rowBtns">
+            <button class="btn" id="btnCancel">취소</button>
+            <button class="btn primary" id="btnSave">저장</button>
+          </div>
+
+          <input id="fileReceipt" type="file" accept="image/*" capture="environment" style="display:none;" />
+          <input id="fileReceiptOnly" type="file" accept="image/*" capture="environment" style="display:none;" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const CATS = [
+    {name:"식당", icon:"🍽️"},
+    {name:"카페", icon:"☕"},
+    {name:"관광", icon:"🗺️"},
+    {name:"교통", icon:"🚌"},
+    {name:"쇼핑", icon:"🛍️"},
+    {name:"숙소", icon:"🛏️"},
+    {name:"기타", icon:"✨"},
+  ];
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  const storeKey = "triplog_v1";
+  const state = load() ?? {
+    tripName: "내 여행",
+    currency: "KRW",
+    entries: [],     // {id, date, time, name, cat, amount, pay, memo, lat, lng, receiptId}
+    receipts: []     // {id, date, linkedEntryId|null, imageDataUrl}
+  };
+
+  // UI refs
+  const views = {
+    today: $("#view-today"),
+    log: $("#view-log"),
+    receipts: $("#view-receipts"),
+    stats: $("#view-stats"),
+  };
+
+  const toastEl = $("#toast");
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    setTimeout(()=>toastEl.classList.remove("show"), 1600);
+  }
+
+  function save(){
+    localStorage.setItem(storeKey, JSON.stringify(state));
+  }
+  function load(){
+    try{
+      const raw = localStorage.getItem(storeKey);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){
+      return null;
+    }
+  }
+  const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
+
+  function fmtMoney(n){
+    const cur = state.currency || "KRW";
+    const val = Number(n||0);
+    if(cur === "KRW") return val.toLocaleString("ko-KR") + "원";
+    return cur + " " + val.toLocaleString();
+  }
+  function todayISO(){
+    const d = new Date();
+    const off = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - off).toISOString().slice(0,10);
+  }
+  function nowTime(){
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2,"0");
+    const mm = String(d.getMinutes()).padStart(2,"0");
+    return `${hh}:${mm}`;
+  }
+
+  // Header
+  function renderHeader(){
+    $("#tripNameText").textContent = state.tripName || "내 여행";
+    $("#currencyTag").textContent = state.currency || "KRW";
+    $("#pillDate").textContent = "📅 " + todayISO();
+  }
+
+  // Tabs
+  function showTab(name){
+    Object.keys(views).forEach(k => views[k].style.display = (k===name) ? "" : "none");
+    $$(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+    // FAB는 오늘/기록에서만
+    $("#fab").style.display = (name==="today" || name==="log") ? "grid" : "none";
+    // update lists
+    renderAll();
+  }
+  $$(".tab").forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+  // Chips
+  const catChips = $("#catChips");
+  let selectedCat = "식당";
+  function renderCatChips(){
+    catChips.innerHTML = "";
+    CATS.forEach(c => {
+      const el = document.createElement("div");
+      el.className = "chip" + (c.name===selectedCat ? " active":"");
+      el.textContent = `${c.icon} ${c.name}`;
+      el.addEventListener("click", () => {
+        selectedCat = c.name;
+        renderCatChips();
+      });
+      catChips.appendChild(el);
+    });
+  }
+
+  // Bottom sheet state
+  const sheet = $("#sheetBackdrop");
+  const inName = $("#inName");
+  const inAmount = $("#inAmount");
+  const inTime = $("#inTime");
+  const inPay = $("#inPay");
+  const inMemo = $("#inMemo");
+  const inDate = $("#inDate");
+  const gpsNote = $("#gpsNote");
+  const receiptPreview = $("#receiptPreview");
+  const receiptPreviewImg = $("#receiptPreviewImg");
+  const fileReceipt = $("#fileReceipt");
+  const fileReceiptOnly = $("#fileReceiptOnly");
+
+  let tempLat = null, tempLng = null;
+  let tempReceiptId = null;
+
+  function openSheet(prefillDate=todayISO()){
+    sheet.classList.add("show");
+    sheet.setAttribute("aria-hidden", "false");
+    inDate.value = prefillDate;
+    inTime.value = nowTime();
+    inName.value = "";
+    inAmount.value = "";
+    inPay.value = "카드";
+    inMemo.value = "";
+    selectedCat = "식당";
+    renderCatChips();
+    tempLat = tempLng = null;
+    tempReceiptId = null;
+    gpsNote.textContent = "GPS는 선택이야. 필요할 때만 눌러줘!";
+    receiptPreview.style.display = "none";
+  }
+  function closeSheet(){
+    sheet.classList.remove("show");
+    sheet.setAttribute("aria-hidden", "true");
+  }
+
+  $("#fab").addEventListener("click", () => openSheet(todayISO()));
+  $("#btnCloseSheet").addEventListener("click", closeSheet);
+  $("#btnCancel").addEventListener("click", closeSheet);
+  sheet.addEventListener("click", (e) => { if(e.target === sheet) closeSheet(); });
+
+  // GPS
+  $("#btnGPS").addEventListener("click", async () => {
+    if(!navigator.geolocation){
+      toast("이 브라우저는 GPS를 지원하지 않아 😭");
+      return;
+    }
+    gpsNote.textContent = "위치 가져오는 중…";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        tempLat = pos.coords.latitude;
+        tempLng = pos.coords.longitude;
+        gpsNote.textContent = `✅ 위치 저장됨 (${tempLat.toFixed(5)}, ${tempLng.toFixed(5)})`;
+        toast("현재 위치 저장!");
+      },
+      (err) => {
+        gpsNote.textContent = "GPS 권한이 없거나 실패했어. 필요하면 권한 허용해줘!";
+        toast("GPS 실패 😅");
+      },
+      { enableHighAccuracy:true, timeout:8000, maximumAge: 60000 }
+    );
+  });
+
+  // Receipt attach to entry
+  $("#btnReceipt").addEventListener("click", () => fileReceipt.click());
+  fileReceipt.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if(!file) return;
+    const dataUrl = await fileToDataUrl(file, 1100);
+    const rid = uid();
+    const r = { id: rid, date: inDate.value || todayISO(), linkedEntryId: null, imageDataUrl: dataUrl };
+    state.receipts.unshift(r);
+    tempReceiptId = rid;
+    receiptPreviewImg.src = dataUrl;
+    receiptPreview.style.display = "";
+    save();
+    toast("영수증 첨부 완료!");
+    fileReceipt.value = "";
+  });
+
+  // Receipt-only add
+  $("#btnAddReceiptOnly").addEventListener("click", () => fileReceiptOnly.click());
+  fileReceiptOnly.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if(!file) return;
+    const dataUrl = await fileToDataUrl(file, 1100);
+    const rid = uid();
+    state.receipts.unshift({ id: rid, date: todayISO(), linkedEntryId: null, imageDataUrl: dataUrl });
+    save();
+    toast("영수증 추가!");
+    renderAll();
+    fileReceiptOnly.value = "";
+  });
+
+  async function fileToDataUrl(file, maxW=1200){
+    // resize for lighter storage
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, maxW / img.width);
+    const w = Math.round(img.width * scale);
+    const h = Math.round(img.height * scale);
+    const cvs = document.createElement("canvas");
+    cvs.width = w; cvs.height = h;
+    const ctx = cvs.getContext("2d");
+    ctx.drawImage(img, 0, 0, w, h);
+    return cvs.toDataURL("image/jpeg", 0.86);
+  }
+
+  // Save entry
+  $("#btnSave").addEventListener("click", () => {
+    const name = inName.value.trim();
+    const amount = Number(inAmount.value || 0);
+    const date = inDate.value || todayISO();
+    const time = inTime.value || nowTime();
+
+    if(!name){
+      toast("장소 이름은 꼭 있어야 해!");
+      inName.focus(); return;
+    }
+    if(!Number.isFinite(amount) || amount < 0){
+      toast("금액이 이상해 😅"); inAmount.focus(); return;
+    }
+
+    const entry = {
+      id: uid(),
+      date, time,
+      name,
+      cat: selectedCat,
+      amount,
+      pay: inPay.value,
+      memo: inMemo.value.trim(),
+      lat: tempLat, lng: tempLng,
+      receiptId: tempReceiptId
+    };
+    state.entries.unshift(entry);
+
+    // link receipt to entry if attached
+    if(tempReceiptId){
+      const r = state.receipts.find(x => x.id === tempReceiptId);
+      if(r) r.linkedEntryId = entry.id;
+    }
+
+    save();
+    closeSheet();
+    toast("기록 저장 완료!");
+    renderAll();
+  });
+
+  // Trip name
+  $("#btnTrip").addEventListener("click", () => {
+    const next = prompt("여행 이름을 입력해줘!", state.tripName || "내 여행");
+    if(next === null) return;
+    state.tripName = next.trim() || "내 여행";
+    save();
+    renderHeader();
+    toast("여행명 변경!");
+  });
+
+  // Currency
+  $("#btnSetCurrency").addEventListener("click", () => {
+    const next = prompt("통화 코드를 입력해줘! 예) KRW, JPY, USD", state.currency || "KRW");
+    if(next === null) return;
+    state.currency = (next.trim().toUpperCase() || "KRW");
+    save();
+    renderHeader();
+    renderAll();
+    toast("통화 변경!");
+  });
+
+  // Clear today
+  $("#btnClearToday").addEventListener("click", () => {
+    const t = todayISO();
+    const ok = confirm(`오늘(${t}) 기록을 전부 삭제할까?`);
+    if(!ok) return;
+
+    const todayEntryIds = new Set(state.entries.filter(e=>e.date===t).map(e=>e.id));
+    state.entries = state.entries.filter(e=>e.date!==t);
+
+    // unlink receipts linked to deleted entries
+    state.receipts.forEach(r => { if(r.linkedEntryId && todayEntryIds.has(r.linkedEntryId)) r.linkedEntryId = null; });
+
+    save();
+    renderAll();
+    toast("오늘 기록 삭제!");
+  });
+
+  // Clear all
+  $("#btnClearAll").addEventListener("click", () => {
+    const ok = confirm("전체 기록/영수증을 전부 삭제할까? 되돌릴 수 없어!");
+    if(!ok) return;
+    state.entries = [];
+    state.receipts = [];
+    save();
+    renderAll();
+    toast("전체 삭제 완료");
+  });
+
+  // Export
+  $("#btnExport").addEventListener("click", async () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `triplog_export_${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast("내보내기 완료!");
+  });
+
+  // Search/filter
+  $("#searchInput").addEventListener("input", renderLog);
+  $("#filterCat").addEventListener("change", renderLog);
+  $("#filterDate").addEventListener("change", renderLog);
+
+  // Render helpers
+  function catIcon(cat){
+    return (CATS.find(c=>c.name===cat)?.icon) ?? "📍";
+  }
+  function sortByDateTimeDesc(arr){
+    return arr.slice().sort((a,b)=>{
+      const ad = (a.date||"") + "T" + (a.time||"00:00");
+      const bd = (b.date||"") + "T" + (b.time||"00:00");
+      return bd.localeCompare(ad);
+    });
+  }
+
+  function renderToday(){
+    const t = todayISO();
+    const listEl = $("#todayList");
+    const emptyEl = $("#todayEmpty");
+    const todays = sortByDateTimeDesc(state.entries.filter(e=>e.date===t));
+
+    const total = todays.reduce((s,e)=>s+Number(e.amount||0), 0);
+    $("#todayTotal").textContent = fmtMoney(total);
+    $("#todayCount").textContent = String(todays.length);
+    $("#todayHint").textContent = `${todays.length}건 기록`;
+    $("#todayLocHint").textContent = "GPS 기록은 선택";
+
+    listEl.innerHTML = "";
+    emptyEl.style.display = todays.length ? "none" : "";
+
+    todays.forEach(e => {
+      listEl.appendChild(entryCard(e, {showDate:false}));
+    });
+  }
+
+  function entryCard(e, {showDate=true}={}){
+    const wrap = document.createElement("div");
+    wrap.className = "item";
+    const left = document.createElement("div");
+    left.className = "left";
+    left.textContent = catIcon(e.cat);
+
+    const main = document.createElement("div");
+    main.className = "main";
+    const row1 = document.createElement("div");
+    row1.className = "row1";
+
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = e.name;
+
+    const amt = document.createElement("div");
+    amt.className = "amt";
+    amt.textContent = fmtMoney(e.amount||0);
+
+    row1.appendChild(name);
+    row1.appendChild(amt);
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const parts = [];
+    if(showDate) parts.push(`📅 ${e.date}`);
+    parts.push(`⏰ ${e.time || "—"}`);
+    parts.push(`🏷️ ${e.cat}`);
+    parts.push(`💳 ${e.pay || "—"}`);
+    if(e.lat && e.lng) parts.push(`📍 ${Number(e.lat).toFixed(4)},${Number(e.lng).toFixed(4)}`);
+    meta.textContent = parts.join(" · ");
+
+    if(e.memo){
+      const memo = document.createElement("div");
+      memo.className = "meta";
+      memo.textContent = "📝 " + e.memo;
+      main.appendChild(row1);
+      main.appendChild(meta);
+      main.appendChild(memo);
+    }else{
+      main.appendChild(row1);
+      main.appendChild(meta);
+    }
+
+    // thumb & actions
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    if(e.receiptId){
+      const r = state.receipts.find(x=>x.id===e.receiptId);
+      if(r?.imageDataUrl){
+        const th = document.createElement("div");
+        th.className = "thumb";
+        const img = document.createElement("img");
+        img.src = r.imageDataUrl;
+        img.alt = "receipt";
+        th.appendChild(img);
+        th.title = "영수증 보기";
+        th.style.cursor = "pointer";
+        th.addEventListener("click", () => openImage(r.imageDataUrl));
+        actions.appendChild(th);
+      }
+    }
+
+    const del = document.createElement("button");
+    del.className = "btn small danger";
+    del.textContent = "삭제";
+    del.addEventListener("click", () => {
+      const ok = confirm(`"${e.name}" 기록을 삭제할까?`);
+      if(!ok) return;
+      state.entries = state.entries.filter(x=>x.id!==e.id);
+      // unlink receipt
+      state.receipts.forEach(r => { if(r.linkedEntryId===e.id) r.linkedEntryId=null; });
+      save();
+      renderAll();
+      toast("삭제 완료");
+    });
+    actions.appendChild(del);
+
+    wrap.appendChild(left);
+    wrap.appendChild(main);
+    wrap.appendChild(actions);
+    return wrap;
+  }
+
+  function openImage(dataUrl){
+    const w = window.open();
+    if(!w){ toast("팝업이 막혔어 😅"); return; }
+    w.document.write(`<title>영수증</title><meta name="viewport" content="width=device-width, initial-scale=1" />
+      <style>body{margin:0;background:#000;display:grid;place-items:center;height:100vh}img{max-width:100%;max-height:100vh;object-fit:contain}</style>
+      <img src="${dataUrl}" alt="receipt"/>`);
+  }
+
+  function renderLog(){
+    const q = ($("#searchInput").value || "").trim().toLowerCase();
+    const fCat = $("#filterCat").value;
+    const fDate = $("#filterDate").value;
+
+    let arr = state.entries.slice();
+    if(fCat) arr = arr.filter(e=>e.cat===fCat);
+    if(fDate) arr = arr.filter(e=>e.date===fDate);
+    if(q) arr = arr.filter(e =>
+      (e.name||"").toLowerCase().includes(q) ||
+      (e.memo||"").toLowerCase().includes(q)
+    );
+
+    arr = sortByDateTimeDesc(arr);
+    const listEl = $("#logList");
+    const emptyEl = $("#logEmpty");
+    listEl.innerHTML = "";
+    emptyEl.style.display = arr.length ? "none" : "";
+
+    arr.forEach(e => listEl.appendChild(entryCard(e, {showDate:true})));
+  }
+
+  function renderReceipts(){
+    const listEl = $("#receiptList");
+    const emptyEl = $("#receiptEmpty");
+    listEl.innerHTML = "";
+
+    if(!state.receipts.length){
+      emptyEl.style.display = "";
+      return;
+    }
+    emptyEl.style.display = "none";
+
+    state.receipts.forEach(r => {
+      const wrap = document.createElement("div");
+      wrap.className = "item";
+
+      const left = document.createElement("div");
+      left.className = "thumb";
+      const img = document.createElement("img");
+      img.src = r.imageDataUrl;
+      img.alt = "receipt";
+      left.appendChild(img);
+      left.style.cursor = "pointer";
+      left.addEventListener("click", () => openImage(r.imageDataUrl));
+
+      const main = document.createElement("div");
+      main.className = "main";
+      const row1 = document.createElement("div");
+      row1.className = "row1";
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = "영수증";
+      const amt = document.createElement("div");
+      amt.className = "amt";
+      amt.textContent = r.linkedEntryId ? "연결됨" : "미연결";
+      row1.appendChild(name);
+      row1.appendChild(amt);
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = `📅 ${r.date || "—"}`;
+
+      main.appendChild(row1);
+      main.appendChild(meta);
+
+      if(!r.linkedEntryId){
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = "연결 필요";
+        meta.appendChild(document.createTextNode(" "));
+        meta.appendChild(badge);
+      }else{
+        const linked = state.entries.find(e=>e.id===r.linkedEntryId);
+        if(linked){
+          const linkedMeta = document.createElement("div");
+          linkedMeta.className = "meta";
+          linkedMeta.textContent = `🔗 ${linked.date} · ${linked.name} · ${fmtMoney(linked.amount)}`;
+          main.appendChild(linkedMeta);
+        }
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      if(!r.linkedEntryId){
+        const btn = document.createElement("button");
+        btn.className = "btn small";
+        btn.textContent = "기록에 연결";
+        btn.addEventListener("click", () => connectReceipt(r.id));
+        actions.appendChild(btn);
+      }else{
+        const btn = document.createElement("button");
+        btn.className = "btn small";
+        btn.textContent = "연결 해제";
+        btn.addEventListener("click", () => {
+          const ok = confirm("이 영수증 연결을 해제할까?");
+          if(!ok) return;
+          const entry = state.entries.find(e=>e.id===r.linkedEntryId);
+          if(entry && entry.receiptId===r.id) entry.receiptId = null;
+          r.linkedEntryId = null;
+          save(); renderAll(); toast("연결 해제!");
+        });
+        actions.appendChild(btn);
+      }
+
+      const del = document.createElement("button");
+      del.className = "btn small danger";
+      del.textContent = "삭제";
+      del.addEventListener("click", () => {
+        const ok = confirm("영수증을 삭제할까?");
+        if(!ok) return;
+        // unlink from entry
+        const entry = state.entries.find(e=>e.receiptId===r.id);
+        if(entry) entry.receiptId = null;
+        state.receipts = state.receipts.filter(x=>x.id!==r.id);
+        save(); renderAll(); toast("삭제 완료");
+      });
+      actions.appendChild(del);
+
+      wrap.appendChild(left);
+      wrap.appendChild(main);
+      wrap.appendChild(actions);
+      listEl.appendChild(wrap);
+    });
+  }
+
+  function connectReceipt(rid){
+    // 아주 심플하게: 최근 기록 10개 보여주고 선택
+    const recent = sortByDateTimeDesc(state.entries).slice(0, 12);
+    if(!recent.length){
+      toast("연결할 기록이 없어! 먼저 기록을 추가해줘.");
+      return;
+    }
+    const menu = recent.map((e,i)=> `${i+1}. ${e.date} ${e.time||""} · ${e.name} · ${fmtMoney(e.amount)}`).join("\n");
+    const pick = prompt("어느 기록에 연결할까?\n\n" + menu + "\n\n번호 입력:", "1");
+    if(pick === null) return;
+    const idx = Number(pick) - 1;
+    const chosen = recent[idx];
+    if(!chosen){ toast("번호가 이상해 😅"); return; }
+
+    const r = state.receipts.find(x=>x.id===rid);
+    if(!r) return;
+    // unlink old receipt of chosen entry
+    if(chosen.receiptId && chosen.receiptId !== rid){
+      const old = state.receipts.find(x=>x.id===chosen.receiptId);
+      if(old) old.linkedEntryId = null;
+    }
+    chosen.receiptId = rid;
+    r.linkedEntryId = chosen.id;
+    save();
+    renderAll();
+    toast("연결 완료!");
+  }
+
+  function renderStats(){
+    const all = state.entries.slice();
+    const total = all.reduce((s,e)=>s+Number(e.amount||0), 0);
+    $("#allTotal").textContent = fmtMoney(total);
+    $("#allHint").textContent = `총 ${all.length}건`;
+
+    const byCat = {};
+    all.forEach(e => byCat[e.cat] = (byCat[e.cat]||0) + Number(e.amount||0));
+    const catPairs = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+    const top = catPairs[0];
+    $("#topCat").textContent = top ? top[0] : "-";
+    $("#topCatAmt").textContent = top ? fmtMoney(top[1]) : fmtMoney(0);
+
+    // cat bars
+    const catBars = $("#catBars");
+    catBars.innerHTML = "";
+    const maxCat = Math.max(1, ...catPairs.map(p=>p[1]));
+    (catPairs.length ? catPairs : CATS.map(c=>[c.name,0])).forEach(([cat, amt]) => {
+      const row = document.createElement("div");
+      row.className = "statRow";
+      const l = document.createElement("div");
+      l.className = "l";
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = `${catIcon(cat)} ${cat}`;
+      const a = document.createElement("div");
+      a.className = "amt";
+      a.textContent = fmtMoney(amt);
+      l.appendChild(name);
+      row.appendChild(l);
+      row.appendChild(a);
+
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      const inner = document.createElement("div");
+      inner.style.width = (amt/maxCat*100).toFixed(1) + "%";
+      bar.appendChild(inner);
+
+      catBars.appendChild(row);
+      catBars.appendChild(bar);
+    });
+
+    // day bars
+    const byDay = {};
+    all.forEach(e => byDay[e.date] = (byDay[e.date]||0) + Number(e.amount||0));
+    const dayPairs = Object.entries(byDay).sort((a,b)=>a[0].localeCompare(b[0])); // asc
+    const dayBars = $("#dayBars");
+    dayBars.innerHTML = "";
+    const maxDay = Math.max(1, ...dayPairs.map(p=>p[1]));
+    (dayPairs.length ? dayPairs : [[todayISO(),0]]).forEach(([day, amt]) => {
+      const row = document.createElement("div");
+      row.className = "statRow";
+      const l = document.createElement("div");
+      l.className = "l";
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = `📅 ${day}`;
+      const a = document.createElement("div");
+      a.className = "amt";
+      a.textContent = fmtMoney(amt);
+      l.appendChild(name);
+      row.appendChild(l);
+      row.appendChild(a);
+
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      const inner = document.createElement("div");
+      inner.style.width = (amt/maxDay*100).toFixed(1) + "%";
+      bar.appendChild(inner);
+
+      dayBars.appendChild(row);
+      dayBars.appendChild(bar);
+    });
+  }
+
+  function renderAll(){
+    renderHeader();
+    renderToday();
+    renderLog();
+    renderReceipts();
+    renderStats();
+  }
+
+  // init defaults
+  renderAll();
+  showTab("today");
+
+  // Quick actions
+  // set filter date to blank initially
+  $("#filterDate").value = "";
+})();
+</script>
+</body>
+</html>
